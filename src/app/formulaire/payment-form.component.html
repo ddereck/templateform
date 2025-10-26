@@ -1,0 +1,192 @@
+<div class="payment-container">
+  <div class="form-header">
+    <h2>Informations de Paiement</h2>
+    <div class="step-indicator">
+      <span [class.active]="currentStep === 1" class="step">1</span>
+      <span class="step-divider"></span>
+      <span [class.active]="currentStep === 2" class="step">2</span>
+    </div>
+  </div>
+
+  <form [formGroup]="paymentForm" (ngSubmit)="onSubmit()" class="payment-form">
+    
+    <!-- Étape 1: Informations bancaires -->
+    <div *ngIf="currentStep === 1" class="form-step">
+      
+      <div class="payment-method-selector">
+        <label class="method-option">
+          <input type="radio" formControlName="paymentMethod" value="card" checked>
+          <span class="radio-custom"></span>
+          Carte Bancaire
+        </label>
+        <label class="method-option">
+          <input type="radio" formControlName="paymentMethod" value="transfer">
+          <span class="radio-custom"></span>
+          Virement Bancaire
+        </label>
+      </div>
+
+      <!-- Carte Bancaire -->
+      <div *ngIf="!useBankTransfer" class="card-section">
+        <div class="card-preview">
+          <img [src]="cardLogo" [alt]="cardType || 'carte'" class="card-logo">
+          <div class="card-number-preview">
+            {{ paymentForm.get('cardNumber')?.value || getCardPlaceholder() }}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cardNumber">Numéro de carte</label>
+          <input 
+            type="text" 
+            id="cardNumber"
+            formControlName="cardNumber" 
+            placeholder="1234 5678 9012 3456"
+            maxlength="19"
+            [class.error]="paymentForm.get('cardNumber')?.invalid && paymentForm.get('cardNumber')?.touched">
+          <div *ngIf="paymentForm.get('cardNumber')?.invalid && paymentForm.get('cardNumber')?.touched" class="error-message">
+            Numéro de carte invalide
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group half">
+            <label for="expiryDate">Date d'expiration</label>
+            <input 
+              type="text" 
+              id="expiryDate"
+              formControlName="expiryDate" 
+              placeholder="MM/AA"
+              maxlength="5"
+              [class.error]="paymentForm.get('expiryDate')?.invalid && paymentForm.get('expiryDate')?.touched">
+            <div *ngIf="paymentForm.get('expiryDate')?.invalid && paymentForm.get('expiryDate')?.touched" class="error-message">
+              Format MM/AA requis
+            </div>
+          </div>
+
+          <div class="form-group half">
+            <label for="cvv">Cryptogramme (CVV/CVC)</label>
+            <input 
+              type="text" 
+              id="cvv"
+              formControlName="cvv" 
+              [placeholder]="cardType === 'amex' ? '1234' : '123'"
+              maxlength="4"
+              [class.error]="paymentForm.get('cvv')?.invalid && paymentForm.get('cvv')?.touched">
+            <div *ngIf="paymentForm.get('cvv')?.invalid && paymentForm.get('cvv')?.touched" class="error-message">
+              {{ cardType === 'amex' ? '4 chiffres requis' : '3 chiffres requis' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Virement Bancaire -->
+      <div *ngIf="useBankTransfer" class="bank-transfer-section">
+        <div class="form-group">
+          <label for="iban">IBAN</label>
+          <input 
+            type="text" 
+            id="iban"
+            formControlName="iban" 
+            placeholder="FR76 1234 5678 9012 3456 7890 123"
+            [class.error]="paymentForm.get('iban')?.invalid && paymentForm.get('iban')?.touched">
+          <div *ngIf="paymentForm.get('iban')?.invalid && paymentForm.get('iban')?.touched" class="error-message">
+            IBAN invalide
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bic">BIC</label>
+          <input 
+            type="text" 
+            id="bic"
+            formControlName="bic" 
+            placeholder="ABCDEFGHXXX"
+            [class.error]="paymentForm.get('bic')?.invalid && paymentForm.get('bic')?.touched">
+          <div *ngIf="paymentForm.get('bic')?.invalid && paymentForm.get('bic')?.touched" class="error-message">
+            BIC invalide
+          </div>
+        </div>
+      </div>
+
+      <button type="button" (click)="nextStep()" class="btn-primary" [disabled]="!isStep1Valid()">
+        Continuer
+      </button>
+    </div>
+
+    <!-- Étape 2: Informations personnelles -->
+    <div *ngIf="currentStep === 2" class="form-step">
+      <div class="row">
+        <div class="form-group half">
+          <label for="firstName">Prénom</label>
+          <input 
+            type="text" 
+            id="firstName"
+            formControlName="firstName" 
+            [class.error]="paymentForm.get('firstName')?.invalid && paymentForm.get('firstName')?.touched">
+          <div *ngIf="paymentForm.get('firstName')?.invalid && paymentForm.get('firstName')?.touched" class="error-message">
+            Prénom requis
+          </div>
+        </div>
+
+        <div class="form-group half">
+          <label for="lastName">Nom</label>
+          <input 
+            type="text" 
+            id="lastName"
+            formControlName="lastName" 
+            [class.error]="paymentForm.get('lastName')?.invalid && paymentForm.get('lastName')?.touched">
+          <div *ngIf="paymentForm.get('lastName')?.invalid && paymentForm.get('lastName')?.touched" class="error-message">
+            Nom requis
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="billingAddress">Adresse de facturation</label>
+        <textarea 
+          id="billingAddress"
+          formControlName="billingAddress" 
+          rows="3"
+          [class.error]="paymentForm.get('billingAddress')?.invalid && paymentForm.get('billingAddress')?.touched">
+        </textarea>
+        <div *ngIf="paymentForm.get('billingAddress')?.invalid && paymentForm.get('billingAddress')?.touched" class="error-message">
+          Adresse de facturation requise
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Adresse e-mail</label>
+        <input 
+          type="email" 
+          id="email"
+          formControlName="email" 
+          [class.error]="paymentForm.get('email')?.invalid && paymentForm.get('email')?.touched">
+        <div *ngIf="paymentForm.get('email')?.invalid && paymentForm.get('email')?.touched" class="error-message">
+          Adresse e-mail invalide
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Numéro de téléphone</label>
+        <input 
+          type="tel" 
+          id="phone"
+          formControlName="phone" 
+          [class.error]="paymentForm.get('phone')?.invalid && paymentForm.get('phone')?.touched">
+        <div *ngIf="paymentForm.get('phone')?.invalid && paymentForm.get('phone')?.touched" class="error-message">
+          Numéro de téléphone invalide
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" (click)="prevStep()" class="btn-secondary">
+          Retour
+        </button>
+        <button type="submit" class="btn-primary" [disabled]="!paymentForm.valid">
+          Confirmer le paiement
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
