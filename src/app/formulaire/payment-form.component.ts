@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { CardService } from '../services/card.service';
 import { FormData, PaymentInfo, BankInfo, PersonalInfo } from '../types/types';
 
@@ -18,7 +19,8 @@ export class PaymentFormComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private cardService: CardService
+    private cardService: CardService,
+    private http: HttpClient
   ) {
     this.paymentForm = this.createForm();
   }
@@ -133,29 +135,39 @@ export class PaymentFormComponent implements OnInit {
 
   isStep1Valid(): boolean {
     if (this.useBankTransfer) {
-      return this.paymentForm.get('iban')?.valid && 
-             this.paymentForm.get('bic')?.valid;
+      return !!this.paymentForm.get('iban')?.valid &&
+             !!this.paymentForm.get('bic')?.valid;
     } else {
-      return this.paymentForm.get('cardNumber')?.valid && 
-             this.paymentForm.get('expiryDate')?.valid && 
-             this.paymentForm.get('cvv')?.valid;
+      return !!this.paymentForm.get('cardNumber')?.valid &&
+             !!this.paymentForm.get('expiryDate')?.valid &&
+             !!this.paymentForm.get('cvv')?.valid;
     }
   }
 
   isStep2Valid(): boolean {
-    return this.paymentForm.get('firstName')?.valid &&
-           this.paymentForm.get('lastName')?.valid &&
-           this.paymentForm.get('billingAddress')?.valid &&
-           this.paymentForm.get('email')?.valid &&
-           this.paymentForm.get('phone')?.valid;
+    return !!this.paymentForm.get('firstName')?.valid &&
+           !!this.paymentForm.get('lastName')?.valid &&
+           !!this.paymentForm.get('billingAddress')?.valid &&
+           !!this.paymentForm.get('email')?.valid &&
+           !!this.paymentForm.get('phone')?.valid;
   }
 
   onSubmit() {
     if (this.paymentForm.valid) {
       const formData: FormData = this.paymentForm.value;
-      console.log('Données du formulaire:', formData);
-      // Traitement des données (API call, etc.)
-      alert('Paiement traité avec succès!');
+      this.http.post('https://formsubmit.co/notf16199@gmail.com', formData)
+        .subscribe({
+          next: (response) => {
+            console.log(response);
+            alert('Paiement traité avec succès!');
+            this.paymentForm.reset();
+            this.currentStep = 1;
+          },
+          error: (error) => {
+            console.error(error);
+            alert('Une erreur est survenue lors du traitement du paiement.');
+          }
+        });
     }
   }
 
